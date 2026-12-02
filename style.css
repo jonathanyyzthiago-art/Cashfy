@@ -5129,3 +5129,11 @@ body>.cashfy-period-menu[hidden]{display:none!important}
 
 
 .product-file-open{padding:5px 8px;border:1px solid #51416c;border-radius:5px;color:#c6a8f0;font-size:8px;font-weight:800;text-decoration:none}.product-file-open:hover{background:#282035}
+
+
+/* Cashfy · campos adicionais do cadastro completo de produtos */
+.product-editor-main .product-editor-panel .product-form-grid{row-gap:16px}
+.product-editor-main .product-editor-panel select{cursor:pointer}
+.product-editor-main .product-editor-panel textarea{min-height:88px}
+.product-editor-main .product-editor-panel .product-field>small{display:block;margin-top:1px}
+@media(max-width:650px){.product-editor-main .product-editor-panel{padding:14px}.product-editor-main .product-editor-panel .product-form-grid{gap:13px}}
