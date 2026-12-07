@@ -616,7 +616,7 @@ if(loadingScreen){window.setTimeout(()=>{loadingScreen.classList.add("is-hidden"
 
 
 function cashfyAssistReply(input){
- const q=input.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+ const q=input.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/\p{Diacritic}/gu,"");
  const answers=[
   [/^(oi|ola|e ai|bom dia|boa tarde|boa noite|tudo bem)[!?. ]*$/,"Olá! Sou o Cashfy Assist. Posso orientar você pelas áreas e funções disponíveis no Cashfy. O que você gostaria de fazer?"],
   [/(produto|cadastrar produto|criar produto|publicar produto)/,"Para organizar seus produtos, abra **Produtos** na barra lateral. Lá você encontra as opções de cadastro, edição e gerenciamento do catálogo."],
