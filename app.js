@@ -26,6 +26,7 @@ const revenueSale=s=>!/(reembolso|estorno|refund|cancelad|cancelled)/i.test(Stri
 const totalRevenue=()=>state.sales.filter(s=>revenueSale(s)&&parseSaleDate(s)&&parseSaleDate(s)>=cashfyStartDate).reduce((n,s)=>n+saleAmount(s),0);
 const titles = {
  overview:["Dashboard","Acompanhe suas vendas e resultados em um só lugar."],
+ assistant:["Cashfy Assist","Seu espaço de conversa e ajuda dentro do Cashfy."],
  profile:["Meu perfil","Seus dados de acesso e sua coleção de cards Cashfy."],
  goals:["Metas","Acompanhe suas conquistas e a evolução do faturamento automaticamente."],
  products:["Produtos","Cadastre e organize os produtos que você vende."],
@@ -73,6 +74,11 @@ function modulePage(page){
  const dateNow=()=>new Date().toLocaleString("pt-BR");
  const card=(title,desc,body)=>body?'<section class="panel module-panel"><div class="module-panel-head"><div><h3>'+title+'</h3><p>'+desc+'</p></div></div>'+body+'</section>':"";
  const form=(id,fields,button)=>"";
+ if(page==="assistant"){
+  let history=[];try{history=JSON.parse(localStorage.getItem("cashfy_assist_history")||"[]");}catch{}
+  const messages=history.length?history.map(m=>'<div class="assist-message-row '+(m.role==="user"?"is-user":"is-bot")+'"><div class="assist-avatar">'+(m.role==="user"?"CT":"✦")+'</div><div class="assist-bubble"><span class="assist-sender">'+(m.role==="user"?"Você":"Cashfy Assist")+'</span><p>'+escapeHtml(m.text)+'</p><small>'+escapeHtml(m.time||"")+'</small></div></div>').join(""):'<div class="assist-welcome"><div class="assist-orb"><span>✦</span></div><span class="assist-kicker">CASHFY INTELLIGENCE</span><h2>Como posso ajudar?</h2><p>Converse comigo sobre sua operação e encontre caminhos para usar melhor o Cashfy.</p><div class="assist-suggestions"><button type="button" data-assist-prompt="Como cadastrar um produto?">＋ Como cadastrar um produto?</button><button type="button" data-assist-prompt="Como acompanhar minhas vendas?">↗ Como acompanhar minhas vendas?</button><button type="button" data-assist-prompt="Como criar um link de pagamento?">⌁ Como criar um link de pagamento?</button><button type="button" data-assist-prompt="Quais áreas existem no Cashfy?">▦ Conhecer as áreas do Cashfy</button></div></div>';
+  return '<section class="assist-shell"><div class="assist-topline"><div class="assist-identity"><div class="assist-brand-icon">✦</div><div><strong>Cashfy Assist</strong><span><i></i> Assistente automatizado</span></div></div><span class="assist-mode">MODO GUIADO</span></div><div class="assist-chat" id="assistChat">'+messages+'</div><form class="assist-composer" id="assistChatForm"><div class="assist-input-wrap"><textarea id="assistChatInput" name="message" rows="1" maxlength="1200" placeholder="Pergunte algo sobre o Cashfy..." required></textarea><button type="submit" aria-label="Enviar mensagem">➤</button></div><div class="assist-composer-foot"><span>Cashfy Assist • Respostas automatizadas</span><button type="button" id="assistClear">Limpar conversa</button></div></form></section>';
+ }
  if(page==="goals"){
   const total=totalRevenue();
   const tiers=[
@@ -607,6 +613,48 @@ const loadingScreen=$("#loadingScreen");
 $("#appShell").hidden=true;
 if(loadingScreen){window.setTimeout(()=>{loadingScreen.classList.add("is-hidden");loadingScreen.setAttribute("aria-hidden","true");window.setTimeout(()=>{introFinished=true;$("#appShell").hidden=false;startRevealSequence();},650);} ,4400);}else{$("#appShell").hidden=false;startRevealSequence();}
 
+
+
+function cashfyAssistReply(input){
+ const q=input.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"");
+ const answers=[
+  [/^(oi|ola|e ai|bom dia|boa tarde|boa noite|tudo bem)[!?. ]*$/,"Olá! Sou o Cashfy Assist. Posso orientar você pelas áreas e funções disponíveis no Cashfy. O que você gostaria de fazer?"],
+  [/(produto|cadastrar produto|criar produto|publicar produto)/,"Para organizar seus produtos, abra **Produtos** na barra lateral. Lá você encontra as opções de cadastro, edição e gerenciamento do catálogo."],
+  [/(venda|vendas|pedido|pedidos|faturamento)/,"A área **Vendas** reúne os pedidos registrados. No **Dashboard**, você acompanha os indicadores e o gráfico de desempenho. Os dados exibidos dependem dos registros existentes no aplicativo."],
+  [/(link de pagamento|cobranca|cobrar)/,"Abra **Links de pagamento** na seção Sistema. Você pode preencher os dados da cobrança e gerar um link demonstrativo. O processamento real depende de uma integração de pagamentos."],
+  [/(cliente|clientes)/,"A área **Clientes** permite consultar a base de clientes registrada no Cashfy."],
+  [/(meta|metas|objetivo)/,"Acesse **Metas** para acompanhar seu progresso e as faixas de conquistas. O painel calcula o avanço com base nos registros de faturamento."],
+  [/(assinatura|assinaturas|recorrente)/,"Em **Minhas assinaturas**, você pode organizar planos e recorrências cadastradas no ambiente do Cashfy."],
+  [/(cupom|desconto)/,"Acesse **Cupons** para criar códigos promocionais, definir descontos, limite de uso e validade."],
+  [/(afiliado|afiliados|comissao)/,"Na área **Afiliados**, você pode registrar parceiros, definir comissões e acompanhar o status."],
+  [/(relatorio|relatorios|indicador)/,"Abra **Relatórios** para consultar os indicadores disponíveis para sua operação."],
+  [/(saldo|saque|saques|transacao|transacoes)/,"As áreas **Saldo e saques** e **Transações** organizam as movimentações demonstrativas registradas no Cashfy."],
+  [/(checkout|pagamento|pix|cartao)/,"Em **Checkout**, você pode personalizar a apresentação da página e selecionar os meios de pagamento exibidos. A captura de pagamentos reais ainda exige integração com um processador."],
+  [/(area de membros|membros|aluno|curso)/,"Acesse **Área de membros** para organizar produtos, alunos e permissões de acesso."],
+  [/(ajuda|o que voce faz|como funciona|opcoes|areas)/,"Posso orientar você sobre Produtos, Vendas, Clientes, Assinaturas, Reembolsos, Afiliados, Cupons, Checkout, Saldo, Relatórios, Metas, Links de pagamento e Área de membros. Diga o que deseja fazer."],
+  [/(contraditorio|contradicao|contradiz|verdade ou mentira)/,"Quando uma pergunta parece contraditória, eu separo as afirmações e verifico se elas podem ser verdadeiras ao mesmo tempo. Se faltar contexto, vou pedir que você especifique o que quis dizer."],
+  [/(obrigado|obrigada|valeu)/,"Por nada! Se precisar de orientação sobre alguma área do Cashfy, é só perguntar."]
+ ];
+ for(const [pattern,answer] of answers){if(pattern.test(q))return answer;}
+ if(q.includes("?"))return "Entendi sua pergunta. Ainda não tenho uma resposta cadastrada para esse assunto. Posso orientar sobre as funções e áreas do Cashfy; tente explicar o que deseja fazer dentro da plataforma.";
+ return "Entendi. Posso ajudar com orientações sobre as ferramentas do Cashfy. Você pode reformular sua solicitação como uma pergunta ou dizer qual área deseja acessar.";
+}
+function cashfyAssistSend(value){
+ const text=String(value||"").trim();if(!text)return;
+ let history=[];try{history=JSON.parse(localStorage.getItem("cashfy_assist_history")||"[]");}catch{}
+ const stamp=()=>new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ history.push({role:"user",text,time:stamp()});
+ history.push({role:"bot",text:cashfyAssistReply(text),time:stamp()});
+ history=history.slice(-80);localStorage.setItem("cashfy_assist_history",JSON.stringify(history));
+ render();
+ const chat=$("#assistChat");if(chat)chat.scrollTop=chat.scrollHeight;
+ const input=$("#assistChatInput");if(input)input.focus();
+}
+document.addEventListener("submit",e=>{if(e.target.id==="assistChatForm"){e.preventDefault();const input=$("#assistChatInput");cashfyAssistSend(input?.value||"");}});
+document.addEventListener("click",e=>{
+ const prompt=e.target.closest("[data-assist-prompt]");if(prompt){cashfyAssistSend(prompt.dataset.assistPrompt);return;}
+ if(e.target.closest("#assistClear")){localStorage.removeItem("cashfy_assist_history");render();return;}
+});
 
 document.addEventListener("submit",e=>{
  const f=e.target;
