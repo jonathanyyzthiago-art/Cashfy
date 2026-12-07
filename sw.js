@@ -1,4 +1,4 @@
-const CACHE_NAME = "cashfy-app-v105";
+const CACHE_NAME = "cashfy-app-v106";
 const APP_FILES = [
   "./",
   "./index.html",
